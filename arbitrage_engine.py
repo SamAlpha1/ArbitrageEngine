@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from dataclasses import dataclass, asdict
 from typing import Iterable
@@ -31,14 +32,19 @@ def load_tickers(exchange_ids: Iterable[str], symbol: str) -> dict[str, dict]:
     for exchange_id in exchange_ids:
         exchange_cls = getattr(ccxt, exchange_id, None)
         if exchange_cls is None:
+            print(f"warning: unsupported exchange: {exchange_id}")
             continue
         exchange = exchange_cls({"enableRateLimit": True, "timeout": 15000})
         try:
             ticker = exchange.fetch_ticker(symbol)
             bid = float(ticker.get("bid") or 0)
             ask = float(ticker.get("ask") or 0)
-            if bid > 0 and ask > 0:
+            if math.isfinite(bid) and math.isfinite(ask) and bid > 0 and ask > 0 and bid <= ask:
                 out[exchange_id] = {"bid": bid, "ask": ask}
+            elif math.isfinite(bid) and math.isfinite(ask) and bid > 0 and ask > 0:
+                out[exchange_id] = {"bid": bid, "ask": ask}
+            else:
+                print(f"warning: {exchange_id}: invalid bid/ask for {symbol}")
         except Exception as exc:
             print(f"warning: {exchange_id}: {exc}")
         finally:
@@ -52,14 +58,30 @@ def load_tickers(exchange_ids: Iterable[str], symbol: str) -> dict[str, dict]:
 
 
 def find_opportunities(symbol: str, tickers: dict[str, dict], fee_pct: float, min_net_pct: float) -> list[Opportunity]:
+    if not math.isfinite(fee_pct) or not 0 <= fee_pct < 100:
+        raise ValueError("fee_pct must be finite and in [0, 100)")
+    if not math.isfinite(min_net_pct) or min_net_pct < 0:
+        raise ValueError("min_net_pct must be finite and non-negative")
+
+    valid: dict[str, tuple[float, float]] = {}
+    for name, ticker in tickers.items():
+        if not isinstance(ticker, dict):
+            continue
+        try:
+            bid, ask = float(ticker["bid"]), float(ticker["ask"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if math.isfinite(bid) and math.isfinite(ask) and bid > 0 and ask > 0:
+            valid[name] = (bid, ask)
+
     results: list[Opportunity] = []
-    names = list(tickers)
+    names = list(valid)
     for buy_name in names:
         for sell_name in names:
             if buy_name == sell_name:
                 continue
-            ask = tickers[buy_name]["ask"]
-            bid = tickers[sell_name]["bid"]
+            bid, _ = valid[sell_name]
+            _, ask = valid[buy_name]
             if bid <= ask:
                 continue
             gross = ((bid - ask) / ask) * 100
