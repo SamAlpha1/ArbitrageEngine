@@ -1,0 +1,46 @@
+import math
+import unittest
+
+from arbitrage_engine import find_opportunities
+
+
+class FindOpportunitiesTests(unittest.TestCase):
+    def test_ranks_net_edge_after_two_sided_fees(self):
+        tickers = {
+            "buy": {"bid": 99.0, "ask": 100.0},
+            "sell": {"bid": 102.0, "ask": 103.0},
+            "better_sell": {"bid": 104.0, "ask": 105.0},
+        }
+        results = find_opportunities("ETH/USDT", tickers, fee_pct=0.1, min_net_pct=0)
+        self.assertEqual(results[0].sell_exchange, "better_sell")
+        self.assertAlmostEqual(results[0].estimated_net_edge_pct, 3.8)
+
+    def test_ignores_malformed_and_non_finite_tickers(self):
+        tickers = {
+            "buy": {"bid": 99, "ask": 100},
+            "bad": {"bid": math.nan, "ask": 101},
+            "missing": {"bid": 110},
+            "not_a_mapping": None,
+            "sell": {"bid": 102, "ask": 103},
+        }
+        results = find_opportunities("BTC/USDT", tickers, 0.1, 0)
+        self.assertTrue(all(x.buy_exchange != "bad" and x.sell_exchange != "bad" for x in results))
+        self.assertTrue(all(x.buy_exchange != "missing" and x.sell_exchange != "missing" for x in results))
+
+    def test_rejects_negative_or_non_finite_fees(self):
+        for fee in (-0.1, math.nan, math.inf, 100):
+            with self.subTest(fee=fee), self.assertRaises(ValueError):
+                find_opportunities("BTC/USDT", {}, fee, 0)
+
+    def test_rejects_negative_or_non_finite_threshold(self):
+        for threshold in (-0.1, math.nan, math.inf):
+            with self.subTest(threshold=threshold), self.assertRaises(ValueError):
+                find_opportunities("BTC/USDT", {}, 0.1, threshold)
+
+    def test_no_opportunity_when_spread_does_not_cover_fees(self):
+        tickers = {"a": {"bid": 100.0, "ask": 100.0}, "b": {"bid": 100.1, "ask": 100.1}}
+        self.assertEqual(find_opportunities("BTC/USDT", tickers, 0.1, 0), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
