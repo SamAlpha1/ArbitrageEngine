@@ -5,7 +5,8 @@ A lightweight cross-exchange arbitrage scanner written in Python.
 ## Features
 - Pulls public spot tickers through `ccxt`
 - Compares bid/ask spreads across configured exchanges
-- Estimates net edge after configurable fees
+- Estimates net edge after configurable two-sided trading fees
+- Rejects malformed/non-finite ticker data and invalid fee/threshold configuration
 - Dry-run only: no order placement or private API keys required
 - JSON output option for automation
 
@@ -18,7 +19,7 @@ cp .env.example .env
 python arbitrage_engine.py
 ```
 
-This project is a research/monitoring tool. It does not guarantee profitable trades and does not place orders.
+This project is a research/monitoring tool. It does not guarantee profitable trades and does not place orders. The net-edge estimate subtracts the configured trading fee twice; it does not model order-book depth, slippage, withdrawal/transfer costs, funding, latency, or execution risk. Treat every result as a candidate for further validation, not an executable arbitrage signal.
 
 ---
 
