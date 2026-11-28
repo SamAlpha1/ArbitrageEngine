@@ -31,11 +31,12 @@ def load_tickers(exchange_ids: Iterable[str], symbol: str) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for exchange_id in exchange_ids:
         exchange_cls = getattr(ccxt, exchange_id, None)
-        if exchange_cls is None:
+        if not callable(exchange_cls):
             print(f"warning: unsupported exchange: {exchange_id}")
             continue
-        exchange = exchange_cls({"enableRateLimit": True, "timeout": 15000})
+        exchange = None
         try:
+            exchange = exchange_cls({"enableRateLimit": True, "timeout": 15000})
             ticker = exchange.fetch_ticker(symbol)
             bid = float(ticker.get("bid") or 0)
             ask = float(ticker.get("ask") or 0)
@@ -46,7 +47,7 @@ def load_tickers(exchange_ids: Iterable[str], symbol: str) -> dict[str, dict]:
         except Exception as exc:
             print(f"warning: {exchange_id}: {exc}")
         finally:
-            close = getattr(exchange, "close", None)
+            close = getattr(exchange, "close", None) if exchange is not None else None
             if callable(close):
                 try:
                     close()
