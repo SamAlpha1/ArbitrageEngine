@@ -99,8 +99,14 @@ def find_opportunities(symbol: str, tickers: dict[str, dict], fee_pct: float, mi
 def main() -> None:
     exchanges = csv_env("EXCHANGES", "kraken,coinbase,okx")
     symbols = csv_env("SYMBOLS", "BTC/USDT,ETH/USDT")
-    fee_pct = float(os.getenv("ESTIMATED_FEE_PCT", "0.10"))
-    min_net_pct = float(os.getenv("MIN_NET_EDGE_PCT", "0.20"))
+    fee_pct = finite_env_float("ESTIMATED_FEE_PCT", "0.10")
+    min_net_pct = finite_env_float("MIN_NET_EDGE_PCT", "0.20")
+    if not 0 <= fee_pct < 100:
+        raise SystemExit("ESTIMATED_FEE_PCT must be in [0, 100).")
+    if min_net_pct < 0:
+        raise SystemExit("MIN_NET_EDGE_PCT must be non-negative.")
+    if not exchanges or not symbols:
+        raise SystemExit("EXCHANGES and SYMBOLS must each contain at least one value.")
     json_output = os.getenv("JSON_OUTPUT", "0") == "1"
 
     all_results: list[Opportunity] = []
