@@ -27,6 +27,17 @@ def csv_env(name: str, default: str) -> list[str]:
     return [x.strip() for x in os.getenv(name, default).split(",") if x.strip()]
 
 
+def finite_env_float(name: str, default: str) -> float:
+    raw = os.getenv(name, default)
+    try:
+        value = float(raw)
+    except (TypeError, ValueError) as exc:
+        raise SystemExit(f"{name} must be a valid number.") from exc
+    if not math.isfinite(value):
+        raise SystemExit(f"{name} must be finite.")
+    return value
+
+
 def load_tickers(exchange_ids: Iterable[str], symbol: str) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for exchange_id in exchange_ids:
