@@ -6,6 +6,22 @@ from arbitrage_engine import find_opportunities
 
 class FindOpportunitiesTests(unittest.TestCase):
 
+    def test_finite_env_float_rejects_malformed_and_non_finite_values(self):
+        import os
+        from unittest.mock import patch
+        from arbitrage_engine import finite_env_float
+        for raw in ("bad", "NaN", "Infinity", "-Infinity"):
+            with patch.dict(os.environ, {"TEST_NUMBER": raw}):
+                with self.subTest(raw=raw), self.assertRaisesRegex(SystemExit, "TEST_NUMBER"):
+                    finite_env_float("TEST_NUMBER", "1")
+
+    def test_finite_env_float_accepts_valid_value(self):
+        import os
+        from unittest.mock import patch
+        from arbitrage_engine import finite_env_float
+        with patch.dict(os.environ, {"TEST_NUMBER": "0.25"}):
+            self.assertEqual(finite_env_float("TEST_NUMBER", "1"), 0.25)
+
     def test_load_tickers_skips_non_callable_exchange_attributes(self):
         from types import SimpleNamespace
         from unittest.mock import patch
