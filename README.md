@@ -6,7 +6,7 @@ A lightweight cross-exchange arbitrage scanner written in Python.
 - Pulls public spot tickers through `ccxt`
 - Compares bid/ask spreads across configured exchanges
 - Estimates net edge after configurable two-sided trading fees
-- Rejects malformed/non-finite ticker data and invalid fee/threshold configuration
+- Rejects malformed/non-finite and crossed bid/ask markets, plus invalid fee/threshold configuration
 - Dry-run only: no order placement or private API keys required
 - JSON output option for automation
 
