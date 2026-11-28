@@ -77,6 +77,16 @@ class FindOpportunitiesTests(unittest.TestCase):
             with self.subTest(threshold=threshold), self.assertRaises(ValueError):
                 find_opportunities("BTC/USDT", {}, 0.1, threshold)
 
+    def test_ignores_crossed_or_inverted_market_quotes(self):
+        tickers = {
+            "valid_buy": {"bid": 99.0, "ask": 100.0},
+            "crossed": {"bid": 120.0, "ask": 110.0},
+            "valid_sell": {"bid": 102.0, "ask": 103.0},
+        }
+        results = find_opportunities("BTC/USDT", tickers, 0.1, 0)
+        self.assertTrue(results)
+        self.assertTrue(all(x.buy_exchange != "crossed" and x.sell_exchange != "crossed" for x in results))
+
     def test_no_opportunity_when_spread_does_not_cover_fees(self):
         tickers = {"a": {"bid": 100.0, "ask": 100.0}, "b": {"bid": 100.1, "ask": 100.1}}
         self.assertEqual(find_opportunities("BTC/USDT", tickers, 0.1, 0), [])
