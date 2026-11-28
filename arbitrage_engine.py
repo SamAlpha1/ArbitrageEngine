@@ -56,13 +56,19 @@ def load_tickers(exchange_ids: Iterable[str], symbol: str) -> dict[str, dict]:
 
 
 def find_opportunities(symbol: str, tickers: dict[str, dict], fee_pct: float, min_net_pct: float) -> list[Opportunity]:
-    if not math.isfinite(fee_pct) or not 0 <= fee_pct < 100:
+    if not isinstance(symbol, str) or not symbol.strip():
+        raise ValueError("symbol must be a non-empty string")
+    if isinstance(fee_pct, bool) or not isinstance(fee_pct, (int, float)) or not math.isfinite(fee_pct) or not 0 <= fee_pct < 100:
         raise ValueError("fee_pct must be finite and in [0, 100)")
-    if not math.isfinite(min_net_pct) or min_net_pct < 0:
+    if isinstance(min_net_pct, bool) or not isinstance(min_net_pct, (int, float)) or not math.isfinite(min_net_pct) or min_net_pct < 0:
         raise ValueError("min_net_pct must be finite and non-negative")
 
+    if not isinstance(tickers, dict):
+        raise ValueError("tickers must be a mapping of exchange names to ticker data")
     valid: dict[str, tuple[float, float]] = {}
     for name, ticker in tickers.items():
+        if not isinstance(name, str) or not name.strip():
+            continue
         if not isinstance(ticker, dict):
             continue
         try:
