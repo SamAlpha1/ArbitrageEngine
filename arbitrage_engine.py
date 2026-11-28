@@ -40,7 +40,7 @@ def load_tickers(exchange_ids: Iterable[str], symbol: str) -> dict[str, dict]:
             ticker = exchange.fetch_ticker(symbol)
             bid = float(ticker.get("bid") or 0)
             ask = float(ticker.get("ask") or 0)
-            if math.isfinite(bid) and math.isfinite(ask) and bid > 0 and ask > 0:
+            if math.isfinite(bid) and math.isfinite(ask) and 0 < bid <= ask:
                 out[exchange_id] = {"bid": bid, "ask": ask}
             else:
                 print(f"warning: {exchange_id}: invalid bid/ask for {symbol}")
@@ -76,7 +76,7 @@ def find_opportunities(symbol: str, tickers: dict[str, dict], fee_pct: float, mi
             bid, ask = float(ticker["bid"]), float(ticker["ask"])
         except (KeyError, TypeError, ValueError):
             continue
-        if math.isfinite(bid) and math.isfinite(ask) and bid > 0 and ask > 0:
+        if math.isfinite(bid) and math.isfinite(ask) and 0 < bid <= ask:
             valid[name] = (bid, ask)
 
     results: list[Opportunity] = []
