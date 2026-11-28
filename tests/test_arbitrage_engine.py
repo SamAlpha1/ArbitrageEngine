@@ -5,6 +5,30 @@ from arbitrage_engine import find_opportunities
 
 
 class FindOpportunitiesTests(unittest.TestCase):
+
+    def test_rejects_boolean_or_non_numeric_fee_and_threshold(self):
+        for fee in (True, "0.1", None):
+            with self.subTest(fee=fee), self.assertRaises(ValueError):
+                find_opportunities("BTC/USDT", {}, fee, 0)
+        for threshold in (True, "0.1", None):
+            with self.subTest(threshold=threshold), self.assertRaises(ValueError):
+                find_opportunities("BTC/USDT", {}, 0.1, threshold)
+
+    def test_rejects_invalid_symbol_and_ticker_container(self):
+        with self.assertRaisesRegex(ValueError, "symbol"):
+            find_opportunities(" ", {}, 0.1, 0)
+        with self.assertRaisesRegex(ValueError, "tickers"):
+            find_opportunities("BTC/USDT", [], 0.1, 0)
+
+    def test_ignores_empty_exchange_names(self):
+        results = find_opportunities(
+            "BTC/USDT",
+            {"": {"bid": 110, "ask": 111}, "buy": {"bid": 99, "ask": 100}, "sell": {"bid": 102, "ask": 103}},
+            0.1,
+            0,
+        )
+        self.assertTrue(all(x.buy_exchange and x.sell_exchange for x in results))
+
     def test_ranks_net_edge_after_two_sided_fees(self):
         tickers = {
             "buy": {"bid": 99.0, "ask": 100.0},
