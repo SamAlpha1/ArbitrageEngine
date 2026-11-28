@@ -6,6 +6,22 @@ from arbitrage_engine import find_opportunities
 
 class FindOpportunitiesTests(unittest.TestCase):
 
+    def test_load_tickers_skips_non_callable_exchange_attributes(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from arbitrage_engine import load_tickers
+        with patch("arbitrage_engine.ccxt", SimpleNamespace(not_an_exchange={})):
+            self.assertEqual(load_tickers(["not_an_exchange"], "BTC/USDT"), {})
+
+    def test_load_tickers_handles_exchange_constructor_failure(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from arbitrage_engine import load_tickers
+        def broken_constructor(_config):
+            raise RuntimeError("constructor failed")
+        with patch("arbitrage_engine.ccxt", SimpleNamespace(broken=broken_constructor)):
+            self.assertEqual(load_tickers(["broken"], "BTC/USDT"), {})
+
     def test_rejects_boolean_or_non_numeric_fee_and_threshold(self):
         for fee in (True, "0.1", None):
             with self.subTest(fee=fee), self.assertRaises(ValueError):
