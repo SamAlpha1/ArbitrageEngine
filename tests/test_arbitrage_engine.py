@@ -108,5 +108,31 @@ class FindOpportunitiesTests(unittest.TestCase):
         self.assertEqual(find_opportunities("BTC/USDT", tickers, 0.1, 0), [])
 
 
+    def test_per_exchange_fees_are_used_for_net_edge(self):
+        tickers = {
+            "low_fee_buy": {"bid": 99.0, "ask": 100.0},
+            "high_fee_sell": {"bid": 103.0, "ask": 104.0},
+        }
+        results = find_opportunities(
+            "BTC/USDT", tickers, fee_pct=0.1, min_net_pct=0,
+            fee_by_exchange={"low_fee_buy": 0.05, "high_fee_sell": 0.25},
+        )
+        opportunity = next(x for x in results if x.buy_exchange == "low_fee_buy")
+        self.assertAlmostEqual(opportunity.buy_fee_pct, 0.05)
+        self.assertAlmostEqual(opportunity.sell_fee_pct, 0.25)
+        self.assertAlmostEqual(opportunity.estimated_net_edge_pct, 2.7)
+
+    def test_per_exchange_fee_overrides_are_validated(self):
+        from arbitrage_engine import parse_exchange_fees
+        for fees in ("not-a-mapping", "exchange=NaN", "exchange=100",
+                     "exchange=-0.1", "exchange=0.1,exchange=0.2", "=0.1"):
+            with self.subTest(fees=fees), self.assertRaises(ValueError):
+                parse_exchange_fees(fees)
+
+    def test_per_exchange_fee_parser_accepts_valid_overrides(self):
+        from arbitrage_engine import parse_exchange_fees
+        self.assertEqual(parse_exchange_fees("kraken=0.26, okx=0.10"),
+                         {"kraken": 0.26, "okx": 0.10})
+
 if __name__ == "__main__":
     unittest.main()
